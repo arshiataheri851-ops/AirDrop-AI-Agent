@@ -92,7 +92,7 @@ local function acquire()
             local distance = offset.Magnitude
             local dot = math.clamp(camera.CFrame.LookVector:Dot(offset.Unit), -1, 1)
             local angle = math.deg(math.acos(dot))
-            if angle <= CONFIG.MaxAimAngleDegrees and visible(hd, model) then
+            if visible(hd, model) then
                 local previous = lastSeen[model]
                 local motionBonus = 0
                 if previous and now - previous.time < CONFIG.ThreatMemorySeconds then
@@ -100,7 +100,7 @@ local function acquire()
                     motionBonus = math.clamp(moved / 12, 0, 1.5)
                 end
                 local reacquire = if currentTarget == model then CONFIG.ReacquireBonus else 0
-                local score = distance + angle * 1.8 - motionBonus * 8 - reacquire * 5
+                local score = distance + angle * 0.55 - motionBonus * 8 - reacquire * 5
                 lastSeen[model] = {position = r.Position, time = now}
                 if not best or score < best.score then
                     best = {model = model, humanoid = h, root = r, head = hd, distance = distance, score = score}
@@ -191,7 +191,8 @@ UserInputService.InputEnded:Connect(function(input)
     end
 end)
 
-RunService.RenderStepped:Connect(function(dt)
+RunService:BindToRenderStep("TrainingAvatarAgentAim", Enum.RenderPriority.Camera.Value + 1, function(dt)
+    camera = Workspace.CurrentCamera
     if not enabled or not character or not humanoid or humanoid.Health <= 0 or not camera then return end
     if os.clock() - lastScan >= CONFIG.ScanInterval then
         lastScan = os.clock()
