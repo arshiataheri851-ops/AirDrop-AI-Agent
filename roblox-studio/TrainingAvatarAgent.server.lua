@@ -19,6 +19,13 @@ local lastFire: {[Player]: number} = {}
 remote.OnServerEvent:Connect(function(player, targetModel, _claimedAimPosition, _scoped)
     if typeof(targetModel) ~= "Instance" or not targetModel:IsA("Model") then return end
     if not CollectionService:HasTag(targetModel, "TrainingTarget") or not targetModel:IsDescendantOf(Workspace) then return end
+    -- Server independently confirms hostile identity; client claims never authorize damage.
+    local explicitRelation = targetModel:GetAttribute("AgentRelation")
+    local targetTeam = targetModel:GetAttribute("Team")
+    local ownTeam = player.Team and player.Team.Name or nil
+    local isEnemy = explicitRelation == "Enemy" or
+        (type(targetTeam) == "string" and targetTeam ~= "" and ownTeam ~= nil and targetTeam ~= ownTeam)
+    if not isEnemy then return end
     local now = os.clock()
     if now - (lastFire[player] or -math.huge) < FIRE_COOLDOWN then return end
     local character = player.Character
