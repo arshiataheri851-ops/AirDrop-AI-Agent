@@ -33,10 +33,21 @@ The Lua scripts are intended only for a Roblox Studio experience you own and con
 
 1. Place `TrainingAvatarAgent.server.lua` as a Script in **ServerScriptService**.
 2. In **ReplicatedStorage**, create a Folder named `TrainingAgentModules`.
-3. Inside it, create ModuleScripts named exactly `MovementController`, `AimController`, `WeaponController`, and `TargetIdentity`. Paste the matching source files from `roblox-studio/modules/`.
+3. Inside it, create **all nine** ModuleScripts with these exact names and paste the corresponding source:
+   - `MovementController` ← `movement_controller.lua`
+   - `AimController` ← `aim_controller.lua`
+   - `WeaponController` ← `weapon_controller.lua`
+   - `SafetyController` ← `safety_controller.lua`
+   - `NavigationController` ← `navigation_controller.lua`
+   - `WorldState` ← `world_state.lua`
+   - `IntegrationBridge` ← `integration_bridge.lua`
+   - `DebugDashboard` ← `debug_dashboard.lua`
+   - `TargetIdentity` ← `target_identity.lua`
+   The ModuleScript instance names are case-sensitive and must match exactly; the source filenames are snake_case.
 4. Place `agent_controller.lua` as a LocalScript in **StarterPlayer > StarterPlayerScripts**.
 5. Tag each NPC Model with `TrainingTarget` and set `AgentRelation` to `Enemy` (or a string `Team` attribute different from the player's Team). Each needs a living Humanoid, HumanoidRootPart, and Head. Unknown metadata is rejected.
-6. Press Play in your own Studio experience. F6 toggles autonomy; hold right mouse to scope; C slides; Space jumps.
+6. Optionally tag hazard BaseParts with `TrainingHazard` to enable the retreat/evade behavior.
+7. Press Play in your own Studio experience. F6 toggles autonomy; hold right mouse to scope; C slides; Space jumps. The server script creates `TrainingAgentFire` automatically.
 
 Do not run the old monolithic client LocalScript at the same time as the modular controller, because they would compete for camera and movement control.
 
@@ -72,8 +83,9 @@ The pose adapter reads person bounding boxes and, when available, visible COCO h
 - Red pixels are visual candidates, not confirmed enemies. Motion helps reject stationary regions but camera movement, occlusion, UI effects, and fragmented outlines can still cause false detections.
 - Python offline analysis and Roblox Lua control are separate pipelines; the offline Python model is not currently connected to the live Roblox client.
 - Roblox target acquisition uses explicit NPC identity metadata, tagged Models and raycasts; YOLO observations remain visual-only and are not linked to live Roblox identity without a separate authenticated bridge.
-- The Lua controller is an initial controlled-place implementation and has not yet been executed or validated in Roblox Studio. The server validates the shot ray and applies damage only to tagged training NPCs.
-- Movement is basic steering, not full obstacle-aware pathfinding. The scope is a camera FOV zoom, not a weapon-specific scope overlay.
+- The Lua controller is an initial controlled-place implementation. It must be tested in Roblox Studio with tagged training NPCs; this repository cannot certify runtime behavior without a Studio play test.
+- Navigation uses PathfindingService when available and falls back to Humanoid:MoveTo while a path is pending or unavailable. It is not a full tactical planner.
+- The scope is a camera FOV zoom, not a weapon-specific scope overlay.
 - These scripts are not for automating public Roblox matches or bypassing anti-cheat systems.
 
 ## Existing project history
