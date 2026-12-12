@@ -1,65 +1,50 @@
 --!strict
--- Server-authoritative hit validation for the owned Studio training place.
--- Install as a Script in ServerScriptService.
--- Damage is applied only to NPC Models tagged "TrainingTarget".
-
+-- Server-authoritative damage validation for the owned Studio training place.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local REMOTE_NAME = "TrainingAgentFire"
-local MAX_RANGE = 350
-local BASE_DAMAGE = 20
-local HEADSHOT_MULTIPLIER = 3
-local FIRE_COOLDOWN = 0.20
-
-local remote = ReplicatedStorage:FindFirstChild(REMOTE_NAME) :: RemoteEvent?
-if not remote then
-    remote = Instance.new("RemoteEvent")
-    remote.Name = REMOTE_NAME
-    remote.Parent = ReplicatedStorage
+local MAX_RANGE, BASE_DAMAGE, HEADSHOT_MULTIPLIER, FIRE_COOLDOWN = 350, 20, 3, 0.20
+local remoteInstance = ReplicatedStorage:FindFirstChild(REMOTE_NAME)
+if remoteInstance and not remoteInstance:IsA("RemoteEvent") then
+    error(REMOTE_NAME .. " exists but is not a RemoteEvent")
 end
-
+local remote = remoteInstance or Instance.new("RemoteEvent")
+remote.Name = REMOTE_NAME
+remote.Parent = ReplicatedStorage
 local lastFire: {[Player]: number} = {}
 
-remote.OnServerEvent:Connect(function(player, targetModel, claimedAimPosition, scoped)
+remote.OnServerEvent:Connect(function(player, targetModel, _claimedAimPosition, _scoped)
     if typeof(targetModel) ~= "Instance" or not targetModel:IsA("Model") then return end
-    if not CollectionService:HasTag(targetModel, "TrainingTarget") then return end
-    if not targetModel:IsDescendantOf(Workspace) then return end
-
+    if not CollectionService:HasTag(targetModel, "TrainingTarget") or not targetModel:IsDescendantOf(Workspace) then return end
     local now = os.clock()
-    if now - (lastFire[player] or 0) < FIRE_COOLDOWN then return end
-    lastFire[player] = now
-
+    if now - (lastFire[player] or -math.huge) < FIRE_COOLDOWN then return end
     local character = player.Character
     if not character then return end
+    local shooterHumanoid = character:FindFirstChildOfClass("Humanoid")
     local shooterRoot = character:FindFirstChild("HumanoidRootPart")
     local shooterHead = character:FindFirstChild("Head")
     local targetHumanoid = targetModel:FindFirstChildOfClass("Humanoid")
     local targetHead = targetModel:FindFirstChild("Head")
+    if not shooterHumanoid or shooterHumanoid.Health <= 0 then return end
     if not shooterRoot or not shooterRoot:IsA("BasePart") or not shooterHead or not shooterHead:IsA("BasePart") then return end
     if not targetHumanoid or targetHumanoid.Health <= 0 or not targetHead or not targetHead:IsA("BasePart") then return end
-
     local origin = shooterHead.Position
     local delta = targetHead.Position - origin
     if delta.Magnitude > MAX_RANGE or delta.Magnitude < 0.1 then return end
-
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
     params.IgnoreWater = true
-    local result = Workspace:Raycast(origin, delta.Unit * MAX_RANGE, params)
+    local result = Workspace:Raycast(origin, delta, params)
     if not result or not result.Instance:IsDescendantOf(targetModel) then return end
-
+    lastFire[player] = now
     local damage = BASE_DAMAGE
-    if result.Instance.Name == "Head" then
-        damage *= HEADSHOT_MULTIPLIER
-    end
+    if result.Instance.Name == "Head" then damage *= HEADSHOT_MULTIPLIER end
     targetHumanoid:TakeDamage(damage)
 end)
 
-game:GetService("Players").PlayerRemoving:Connect(function(player)
-    lastFire[player] = nil
-end)
-
-print("[TrainingAvatarAgentServer] Ready. Server validates every training shot.")
+Players.PlayerRemoving:Connect(function(player) lastFire[player] = nil end)
+print("[TrainingAvatarAgentServer] Server-side training damage validation ready.")
