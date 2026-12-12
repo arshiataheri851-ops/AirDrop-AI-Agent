@@ -38,7 +38,7 @@ class OfflineAgentPipeline:
         detections = detect_candidates(frame_bgr)
         tracks = self.tracker.update(detections, frame_index)
         height, width = frame_bgr.shape[:2]
-        assessments = assess_tracks(tracks, width, height)
+        assessments = assess_tracks([t for t in tracks if t.missed_frames == 0], width, height)
         decision: AgentDecision = choose_action(assessments)
         result = PipelineResult(
             frame_index=frame_index,
