@@ -14,8 +14,8 @@ class AgentDecision:
 
 def choose_action(assessments: list[ThreatAssessment], min_confidence: float = 0.25,
                   min_threat_score: float = 0.30) -> AgentDecision:
-    eligible = [a for a in assessments if a.confidence >= min_confidence
-                and a.score >= min_threat_score]
+    eligible = [a for a in assessments if a.label == "moving_visual_candidate"
+                and a.confidence >= min_confidence and a.score >= min_threat_score]
     if not eligible:
         return AgentDecision("observe", None, "no candidate passed confidence and threat thresholds")
     best = max(eligible, key=lambda a: (a.score, a.confidence, -a.track_id))
