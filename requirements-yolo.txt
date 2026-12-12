@@ -1,0 +1,3 @@
+# Optional visual person/head detector. Install separately from the lightweight core.
+-r requirements.txt
+ultralytics>=8.3
