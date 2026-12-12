@@ -76,5 +76,6 @@ class OfflineAgentPipeline:
                      "hits": t.hits} for t in tracks],
             assessments=[asdict(a) for a in assessments],
             decision=asdict(decision))
-        if self.telemetry:\n            self.telemetry.record("frame_processed", **asdict(result))
+        if self.telemetry:
+            self.telemetry.record("frame_processed", **asdict(result))
         return result
