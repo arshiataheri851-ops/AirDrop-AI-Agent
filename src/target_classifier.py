@@ -26,8 +26,11 @@ def classify_red_candidate(d: VisualDetection, frame_width: int, frame_height: i
         score += 0.25; reasons.append("compact_region")
     else:
         reasons.append("region_size_suspicious")
-    if d.center_y < frame_height * 0.82:
-        score += 0.15; reasons.append("not_at_bottom_ui_band")
+    # Hard reject the lower HUD band; other features cannot outvote this exclusion.
+    if d.center_y >= frame_height * 0.82:
+        reasons.append("rejected_bottom_ui_band")
+        return CandidateClassification(False, 0.0, tuple(reasons))
+    score += 0.15; reasons.append("not_at_bottom_ui_band")
     if d.confidence >= 0.35:
         score += 0.30; reasons.append("strong_red_shape")
     else:
