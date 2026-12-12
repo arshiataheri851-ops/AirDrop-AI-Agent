@@ -32,7 +32,7 @@ class OfflineAgentPipeline:
     def __init__(self, telemetry_path: Path | None = None) -> None:
         self.camera_motion = CameraMotionEstimator()
         self.tracker = KalmanMultiObjectTracker()
-        self.telemetry = Telemetry(telemetry_path)
+        self.telemetry = Telemetry(telemetry_path) if telemetry_path else None
         self._last_frame_index: int | None = None
 
     def process(self, frame_bgr: np.ndarray, frame_index: int) -> PipelineResult:
@@ -76,5 +76,5 @@ class OfflineAgentPipeline:
                      "hits": t.hits} for t in tracks],
             assessments=[asdict(a) for a in assessments],
             decision=asdict(decision))
-        self.telemetry.record("frame_processed", **asdict(result))
+        if self.telemetry:\n            self.telemetry.record("frame_processed", **asdict(result))
         return result
