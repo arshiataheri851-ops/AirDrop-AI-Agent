@@ -32,7 +32,7 @@ def test_threat_assessment_returns_ranked_candidate():
     tracks = tracker.update([det(20)], 1)
     scores = assess_tracks(tracks, 640, 480)
     assert len(scores) == 1
-    assert scores[0].label == "stationary_or_unconfirmed"  # only two samples
+    assert scores[0].label == "moving_visual_candidate"  # 10 px/frame exceeds the motion threshold
 
 
 def test_decision_requires_motion_evidence():
