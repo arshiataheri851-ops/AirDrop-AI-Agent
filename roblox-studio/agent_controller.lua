@@ -17,6 +17,7 @@ local NavigationController = require(modules:WaitForChild("NavigationController"
 local WorldState = require(modules:WaitForChild("WorldState"))
 local IntegrationBridge = require(modules:WaitForChild("IntegrationBridge"))
 local DebugDashboard = require(modules:WaitForChild("DebugDashboard"))
+local TargetIdentity = require(modules:WaitForChild("TargetIdentity"))
 local remote = ReplicatedStorage:WaitForChild("TrainingAgentFire")
 
 local CONFIG = {
@@ -27,7 +28,7 @@ local CONFIG = {
     preferredDistance=32, minAimAngle=180, memorySeconds=2.5,
     criticalHealthRatio=0.20, lowHealthRatio=0.45, retreatSeconds=1.4,
     evadeSeconds=0.8, hazardDistance=12, retreatDistance=45,
-    repathInterval=0.7, repathDistance=9,
+    repathInterval=0.7, repathDistance=9, maxExternalAge=0.5,
 }
 local function camera() return Workspace.CurrentCamera end
 local character, humanoid, root
@@ -50,7 +51,7 @@ local function acquire()
     if not root or not camera() then return nil, {} end
     local best, bestScore, visible = nil, math.huge, {}
     for _, model in ipairs(CollectionService:GetTagged(CONFIG.targetTag)) do
-        if model:IsA("Model") and model:IsDescendantOf(Workspace) then
+        if model:IsA("Model") and model:IsDescendantOf(Workspace) and TargetIdentity.isEnemy(model, player) then
             local h = model:FindFirstChildOfClass("Humanoid")
             local r, head = model:FindFirstChild("HumanoidRootPart"), model:FindFirstChild("Head")
             if h and h.Health > 0 and r and r:IsA("BasePart") and head and head:IsA("BasePart") then
