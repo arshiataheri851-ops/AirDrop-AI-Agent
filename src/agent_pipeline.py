@@ -13,7 +13,8 @@ from .kalman_tracker import KalmanMultiObjectTracker
 from .target_classifier import classify_red_candidate
 from .telemetry import Telemetry
 from .threat_analyzer import ThreatAssessment
-from .vision import detect_candidates
+from .vision import VisualDetection, detect_candidates
+from .yolo_detector import YoloPersonDetector
 
 
 @dataclass
@@ -25,14 +26,16 @@ class PipelineResult:
     tracks: list[dict[str, Any]]
     assessments: list[dict[str, Any]]
     decision: dict[str, Any]
+    yolo_observation_count: int
 
 
 class OfflineAgentPipeline:
     """Processes caller-supplied saved frames; never captures screen or controls a game."""
-    def __init__(self, telemetry_path: Path | None = None) -> None:
+    def __init__(self, telemetry_path: Path | None = None, yolo_detector: YoloPersonDetector | None = None) -> None:
         self.camera_motion = CameraMotionEstimator()
         self.tracker = KalmanMultiObjectTracker()
         self.telemetry = Telemetry(telemetry_path) if telemetry_path else None
+        self.yolo_detector = yolo_detector
         self._last_frame_index: int | None = None
 
     def process(self, frame_bgr: np.ndarray, frame_index: int) -> PipelineResult:
@@ -44,6 +47,14 @@ class OfflineAgentPipeline:
         motion = self.camera_motion.update(frame_bgr)
         classified = [(d, classify_red_candidate(d, width, height)) for d in detections]
         accepted = [d for d, c in classified if c.accepted]
+        yolo_observations = self.yolo_detector.predict(frame_bgr) if self.yolo_detector else []
+        # YOLO people are visual observations, never confirmed enemies.
+        for obs in yolo_observations:
+            x, y = obs.x1, obs.y1
+            w, h = max(1.0, obs.x2 - obs.x1), max(1.0, obs.y2 - obs.y1)
+            accepted.append(VisualDetection(int(x), int(y), int(w), int(h),
+                float((obs.x1 + obs.x2) / 2), float((obs.y1 + obs.y2) / 2),
+                float(w * h), float(obs.confidence), label=obs.label))
         # Remove estimated global camera translation before associating visual tracks.
         compensated = [replace(d, center_x=d.center_x - motion.dx,
                                 center_y=d.center_y - motion.dy)
@@ -75,7 +86,8 @@ class OfflineAgentPipeline:
                      "velocity": [round(v, 2) for v in t.velocity], "missed": t.missed,
                      "hits": t.hits} for t in tracks],
             assessments=[asdict(a) for a in assessments],
-            decision=asdict(decision))
+            decision=asdict(decision),
+            yolo_observation_count=len(yolo_observations))
         if self.telemetry:
             self.telemetry.record("frame_processed", **asdict(result))
         return result
